@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  background: #000;
+  font-family: 'SF Mono', Monaco, Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #c9d1d9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  gap: 20px;
+  transition: background 2s ease;
+}
+body.finale {
+  background: transparent;
+}
+#glassContainer {
+  background: rgba(128, 128, 128, 0.25);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  width: 100%;
+  max-width: 800px;
+  height: 400px;
+  overflow: hidden;
+  position: relative;
+  flex-shrink: 0;
+  transition: opacity 1.5s ease, transform 1.5s ease;
+}
+body.finale #glassContainer {
+  opacity: 0;
+  transform: translateX(-100px);
+  pointer-events: none;
+}
+#flowerPanel {
+  background: #000;
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  width: 400px;
+  height: 600px;
+  flex-shrink: 0;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  transition: all 2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+body.finale #flowerPanel {
+  width: 90vw;
+  height: 90vh;
+  max-width: 900px;
+  max-height: 900px;
+  border-radius: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+#flowerSVG {
+  width: 100%;
+  flex: 1;
+  display: block;
+}
+#aiPanel {
+  background: rgba(0,0,0,0.8);
+  border-top: 1px solid rgba(100,200,255,0.2);
+  padding: 10px 15px;
+  font-size: 9px;
+  color: rgba(100,200,255,0.8);
+  height: 180px;
+  overflow: hidden;
+  font-family: 'SF Mono', Monaco, monospace;
+  transition: opacity 1.5s ease, height 1.5s ease;
+}
+body.finale #aiPanel {
+  opacity: 0;
+  height: 0;
+  padding: 0;
+}
+#aiPanel .section {
+  margin-bottom: 8px;
+}
+#aiPanel .label {
+  color: rgba(100,200,255,0.5);
+  font-size: 8px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 2px;
+}
+#aiPanel .value {
+  color: rgba(150,230,255,0.9);
+  font-size: 10px;
+}
+#aiPanel .calc {
+  color: rgba(200,150,255,0.7);
+  font-size: 8px;
+  margin-left: 10px;
+}
+#aiPanel .bar {
+  height: 3px;
+  background: rgba(100,200,255,0.1);
+  border-radius: 2px;
+  margin-top: 2px;
+  overflow: hidden;
+}
+#aiPanel .bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, rgba(100,200,255,0.6), rgba(200,100,255,0.6));
+  transition: width 0.3s ease;
+}
+.param-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  margin-top: 5px;
+}
+.param-item {
+  background: rgba(100,200,255,0.05);
+  padding: 3px 5px;
+  border-radius: 3px;
+  border-left: 2px solid rgba(100,200,255,0.3);
+}
+.param-name {
+  font-size: 7px;
+  color: rgba(100,200,255,0.4);
+}
+.param-val {
+  font-size: 9px;
+  color: rgba(150,230,255,0.9);
+}
+
+#header { display: none; }
+#codeContainer {
+  height: calc(100% - 120px);
+  overflow: hidden;
+  padding: 4px 0;
+  padding-top: 80px;
+}
+#codeInner {
+  transition: transform 0.1s ease-out;
+}
+.line { display: flex; min-height: 18px; padding: 0 12px; }
+.ln { color: #58a6ff; min-width: 24px; text-align: right; padding-right: 12px; user-select: none; font-size: 12px; }
+.cd { color: #7dd3fc; white-space: pre; font-size: 13px; display: inline; }
+.cd.flash { background: rgba(125,211,252,0.4); }
+.cmt { color: #8b949e !important; }
+.hl {
+  border: 1px solid #58a6ff;
+  background: rgba(56,139,253,0.15);
+  padding: 0 2px;
+  margin: 0 1px;
+  display: inline;
+}
+.hl.off {
+  border-color: transparent;
+  background: transparent;
+}
+.cursor {
+  display: inline-block;
+  width: 2px;
+  height: 14px;
+  background: #58a6ff;
+  vertical-align: middle;
+  animation: cursorBlink 0.53s step-end infinite;
+  margin-left: 1px;
+}
+@keyframes cursorBlink { 0%,50%{opacity:1} 51%,100%{opacity:0} }
+.slider {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin: 0 4px;
+}
+.slider-track {
+  width: 55px; height: 4px;
+  background: #30363d;
+  border-radius: 2px;
+  position: relative;
+}
+.slider-fill {
+  position: absolute;
+  left: 0; top: 0; height: 100%;
+  background: linear-gradient(90deg, #1f6feb, #58a6ff);
+  border-radius: 2px;
+}
+.slider-thumb {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 10px; height: 10px;
+  background: #58a6ff;
+  border-radius: 50%;
+  border: 2px solid transparent;
+}
+#bigPC {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 90px;
+  background: transparent;
+  display: flex;
+  align-items: stretch;
+  padding: 6px 0;
+  gap: 2px;
+  border-radius: 0 0 24px 24px;
+  overflow: hidden;
+}
+#bigPC .bar {
+  background: #7dd3fc;
+  flex-shrink: 0;
+  transition: width 0.1s ease;
+}
+#bigPC #playhead {
+  position: absolute;
+  width: 2px;
+  height: 100%;
+  background: #000;
+  top: 0;
+}
+</style>
+</head>
+<body>
+
+<div id="glassContainer">
+<div id="header">
+  <div class="icon"></div>
+  <span>strudel</span>
+  <span class="repl">REPL</span>
+</div>
+<div id="codeContainer"><div id="codeInner"></div></div>
+<div id="bigPC"><div id="playhead"></div></div>
+</div>
+<div id="flowerPanel">
+  <svg id="flowerSVG" viewBox="0 0 400 420" preserveAspectRatio="xMidYMid meet"></svg>
+  <div id="aiPanel">
+    <div class="section">
+      <div class="label">Neural Morphology Engine</div>
+      <div class="value" id="aiType">Initializing...</div>
+    </div>
+    <div class="section">
+      <div class="label">Shape Computation</div>
+      <div class="value" id="aiShape"></div>
+      <div class="bar"><div class="bar-fill" id="shapeBar" style="width:50%"></div></div>
+    </div>
+    <div class="param-grid" id="paramGrid"></div>
+  </div>
+</div>
+<audio id="audio"></audio>
+
+<script>
+// ============================================
+// STRUDEL CODE ANIMATION
+// ============================================
+
+var codeSnippets = [
+  { code: 'note("c3 eb3 g3 bb3")', type: 'notes' },
+  { code: 's("bd sd bd sd")', type: 'drums' },
+  { code: '.slow(2)', type: 'mod' },
+  { code: '.fast(4)', type: 'mod' },
+  { code: '.rev()', type: 'mod' },
+  { code: 'n("0 2 4 7").scale("minor")', type: 'scale' },
+  { code: '.lpf(800)', type: 'filter' },
+  { code: '.room(0.5)', type: 'fx' },
+  { code: '.delay(0.25)', type: 'fx' },
+  { code: 'stack(bd, sn, hh)', type: 'pattern' },
+  { code: '.euclidean(3,8)', type: 'rhythm' },
+  { code: '.jux(rev)', type: 'stereo' },
+  { code: '.often(x=>x.speed(2))', type: 'chance' }
+];
+
+var lines = [];
+var maxLines = 12;
+var currentSlider = { line: -1, value: 50 };
+
+var codeInner = document.getElementById('codeInner');
+var bigPC = document.getElementById('bigPC');
+
+function createLine(content, hasSlider) {
+  var lineNum = lines.length + 1;
+  var lineEl = document.createElement('div');
+  lineEl.className = 'line';
+  
+  var ln = document.createElement('span');
+  ln.className = 'ln';
+  ln.textContent = lineNum;
+  
+  var cd = document.createElement('span');
+  cd.className = 'cd';
+  
+  if (hasSlider) {
+    cd.innerHTML = content.replace('VALUE', '<span class="hl">' + currentSlider.value + '</span>');
+    var slider = createSlider();
+    cd.appendChild(slider);
+    cd.appendChild(document.createElement('span')).className = 'cursor';
+    currentSlider.line = lines.length;
+  } else {
+    cd.innerHTML = content;
+  }
+  
+  lineEl.appendChild(ln);
+  lineEl.appendChild(cd);
+  
+  return { el: lineEl, hasSlider: hasSlider };
+}
+
+function createSlider() {
+  var slider = document.createElement('span');
+  slider.className = 'slider';
+  
+  var track = document.createElement('span');
+  track.className = 'slider-track';
+  
+  var fill = document.createElement('span');
+  fill.className = 'slider-fill';
+  fill.style.width = currentSlider.value + '%';
+  
+  var thumb = document.createElement('span');
+  thumb.className = 'slider-thumb';
+  thumb.style.left = currentSlider.value + '%';
+  
+  track.appendChild(fill);
+  track.appendChild(thumb);
+  slider.appendChild(track);
+  
+  return slider;
+}
+
+function updateSlider(value) {
+  currentSlider.value = Math.max(0, Math.min(100, value));
+  
+  if (currentSlider.line >= 0 && lines[currentSlider.line]) {
+    var line = lines[currentSlider.line];
+    var hl = line.el.querySelector('.hl');
+    var fill = line.el.querySelector('.slider-fill');
+    var thumb = line.el.querySelector('.slider-thumb');
+    
+    if (hl) hl.textContent = currentSlider.value;
+    if (fill) fill.style.width = currentSlider.value + '%';
+    if (thumb) thumb.style.left = currentSlider.value + '%';
+  }
+  
+  if (window.flowerEngine) {
+    window.flowerEngine.update(currentSlider.value);
+  }
+}
+
+function typeCode() {
+  if (lines.length >= maxLines) {
+    lines.shift();
+    codeInner.removeChild(codeInner.firstChild);
+    lines.forEach(function(l, i) {
+      l.el.querySelector('.ln').textContent = i + 1;
+    });
+  }
+  
+  var snippet = codeSnippets[Math.floor(Math.random() * codeSnippets.length)];
+  var hasSlider = Math.random() > 0.6;
+  var content = hasSlider ? snippet.code + '.gain(VALUE)' : snippet.code;
+  
+  if (Math.random() > 0.7) {
+    content = '<span class="cmt">// ' + ['rhythm', 'melody', 'texture', 'groove'][Math.floor(Math.random() * 4)] + '</span>';
+    hasSlider = false;
+  }
+  
+  var line = createLine(content, hasSlider);
+  lines.push(line);
+  codeInner.appendChild(line.el);
+  
+  if (hasSlider) {
+    line.el.querySelector('.cd').classList.add('flash');
+    setTimeout(function() { line.el.querySelector('.cd').classList.remove('flash'); }, 300);
+  }
+}
+
+function updatePunchcard() {
+  bigPC.innerHTML = '<div id="playhead"></div>';
+  
+  var barCount = 64;
+  for (var i = 0; i < barCount; i++) {
+    var bar = document.createElement('div');
+    bar.className = 'bar';
+    var height = 20 + Math.random() * 50;
+    if (Math.random() > 0.3) {
+      bar.style.height = height + '%';
+      bar.style.width = '4px';
+    } else {
+      bar.style.height = '0%';
+      bar.style.width = '4px';
+    }
+    bigPC.appendChild(bar);
+  }
+}
+
+var playheadPos = 0;
+function animatePlayhead() {
+  playheadPos = (playheadPos + 0.5) % 100;
+  var playhead = document.getElementById('playhead');
+  if (playhead) {
+    playhead.style.left = playheadPos + '%';
+  }
+}
+
+setInterval(typeCode, 2000);
+setInterval(updatePunchcard, 4000);
+setInterval(animatePlayhead, 50);
+
+updatePunchcard();
+typeCode();
+
+// ============================================
+// AUDIO ENGINE
+// ============================================
+
+var running = false;
+var audioCtx, analyser, dataArray;
+
+function startAudio() {
+  if (running) return;
+  running = true;
+  
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  analyser = audioCtx.createAnalyser();
+  analyser.fftSize = 256;
+  dataArray = new Uint8Array(analyser.frequencyBinCount);
+  
+  var osc = audioCtx.createOscillator();
+  var gain = audioCtx.createGain();
+  gain.gain.value = 0;
+  osc.connect(gain);
+  gain.connect(analyser);
+  analyser.connect(audioCtx.destination);
+  osc.start();
+}
+
+function render(time) {
+  if (analyser) {
+    analyser.getByteFrequencyData(dataArray);
+  }
+  requestAnimationFrame(render);
+}
+
+document.addEventListener('mousemove', function(e) {
+  if (e.buttons === 1) {
+    var rect = document.getElementById('glassContainer').getBoundingClientRect();
+    var x = (e.clientX - rect.left) / rect.width;
+    updateSlider(Math.round(x * 100));
+  }
+});
+
+document.addEventListener('touchmove', function(e) {
+  var rect = document.getElementById('glassContainer').getBoundingClientRect();
+  var touch = e.touches[0];
+  var x = (touch.clientX - rect.left) / rect.width;
+  updateSlider(Math.round(x * 100));
+});
+
+// ============================================
+// ETHEREAL FLOWER ENGINE V9
+// X-ray translucent aesthetic with AI visualization
+// ============================================
+
+(function(){
+var W=400,H=420,CX=200,CY=200;
+var svg,defs;
+var T=0;
+var finaleMode=false;
+var finaleScale=1;
+var finaleBreath=0;
+
+var sliderValue=0.5;
+var sliderVelocity=0;
+var lastSliderValue=0.5;
+var lastSliderTime=Date.now();
+
+var history=[];
+var maxHistory=200;
+
+// AI Display state
+var aiState={
+  type:'Ethereal Orchid',
+  typeConfidence:0.85,
+  shapeFormula:'',
+  params:{}
+};
+
+// Flower genome
+var genome={
+  flowerType:0,
+  
+  // Petal structure
+  petalLayers:3,
+  petalsPerLayer:5,
+  petalLength:100,
+  petalWidth:50,
+  petalCurl:0.3,
+  petalTaper:0.5,
+  
+  // X-ray effect
+  veinDensity:0.8,
+  veinGlow:0.6,
+  translucency:0.4,
+  edgeGlow:0.7,
+  
+  // Stamens
+  stamenCount:6,
+  stamenLength:80,
+  stamenCurve:0.4,
+  
+  // Colors (HSL)
+  hue1:180,
+  hue2:200,
+  hue3:60,
+  sat:0.5,
+  lum:0.6
+};
+
+var targetGenome=JSON.parse(JSON.stringify(genome));
+var userHasInteracted=false;
+
+function recordSlider(v,isUserAction){
+  if(isUserAction===true)userHasInteracted=true;
+  
+  var now=Date.now();
+  var val=v/100;
+  var dt=Math.max(1,now-lastSliderTime)/1000;
+  sliderVelocity=(val-lastSliderValue)/dt;
+  
+  history.push({v:val,vel:sliderVelocity,t:now});
+  if(history.length>maxHistory)history.shift();
+  
+  lastSliderValue=sliderValue;
+  sliderValue=val;
+  lastSliderTime=now;
+  
+  if(!running&&userHasInteracted)startAudio();
+  
+  computeGenome();
+}
+
+function computeGenome(){
+  var v=sliderValue;
+  var vel=Math.abs(sliderVelocity);
+  var n=history.length;
+  
+  var changes=0,totalDist=0,lastDir=0;
+  if(n>5){
+    var start=Math.max(0,n-50);
+    for(var i=start;i<n;i++){
+      if(i>start){
+        var delta=history[i].v-history[i-1].v;
+        totalDist+=Math.abs(delta);
+        var dir=delta>0.01?1:(delta<-0.01?-1:0);
+        if(dir!==0&&dir!==lastDir&&lastDir!==0)changes++;
+        if(dir!==0)lastDir=dir;
+      }
+    }
+  }
+  
+  var chaos=Math.min(1,changes/(n*0.1+1));
+  var energy=Math.min(1,vel*2);
+  var exploration=Math.min(1,totalDist*3);
+  
+  // Type selection with confidence
+  var typeScore=v*0.5+chaos*0.25+energy*0.25;
+  var typeIdx=Math.floor(typeScore*5);
+  targetGenome.flowerType=typeIdx;
+  
+  var types=['Ethereal Orchid','Phantom Lily','Spectral Dahlia','Luminous Protea','Void Blossom'];
+  var typeConfidence=0.7+Math.random()*0.25;
+  
+  // Configure based on type
+  if(typeIdx===0){
+    // Ethereal Orchid - like image 1 & 2
+    targetGenome.petalLayers=2;
+    targetGenome.petalsPerLayer=5;
+    targetGenome.petalLength=120;
+    targetGenome.petalWidth=70;
+    targetGenome.petalCurl=0.25;
+    targetGenome.petalTaper=0.3;
+    targetGenome.veinDensity=0.9;
+    targetGenome.veinGlow=0.8;
+    targetGenome.translucency=0.3;
+    targetGenome.edgeGlow=0.9;
+    targetGenome.stamenCount=1;
+    targetGenome.stamenLength=40;
+    targetGenome.hue1=170+chaos*30;
+    targetGenome.hue2=190+chaos*20;
+    targetGenome.hue3=0+energy*30;
+    targetGenome.sat=0.4;
+    targetGenome.lum=0.65;
+    
+    aiState.shapeFormula='P(θ) = R·sin(θ)^0.7 · (1 + 0.3·cos(5θ))';
+  }
+  else if(typeIdx===1){
+    // Phantom Lily - like image 3 & 4
+    targetGenome.petalLayers=2;
+    targetGenome.petalsPerLayer=6;
+    targetGenome.petalLength=130;
+    targetGenome.petalWidth=35;
+    targetGenome.petalCurl=-0.5;
+    targetGenome.petalTaper=0.7;
+    targetGenome.veinDensity=0.95;
+    targetGenome.veinGlow=0.9;
+    targetGenome.translucency=0.25;
+    targetGenome.edgeGlow=0.95;
+    targetGenome.stamenCount=6+Math.round(chaos*3);
+    targetGenome.stamenLength=90+energy*30;
+    targetGenome.stamenCurve=0.5+chaos*0.3;
+    targetGenome.hue1=220+chaos*40;
+    targetGenome.hue2=240;
+    targetGenome.hue3=180;
+    targetGenome.sat=0.35;
+    targetGenome.lum=0.7;
+    
+    aiState.shapeFormula='P(θ) = L·(1-t²)·cos(θ·twist) · recurve(t)';
+  }
+  else if(typeIdx===2){
+    // Spectral Dahlia
+    targetGenome.petalLayers=5+Math.round(chaos*3);
+    targetGenome.petalsPerLayer=12+Math.round(energy*8);
+    targetGenome.petalLength=60;
+    targetGenome.petalWidth=15;
+    targetGenome.petalCurl=0.3;
+    targetGenome.petalTaper=0.8;
+    targetGenome.veinDensity=0.7;
+    targetGenome.veinGlow=0.6;
+    targetGenome.translucency=0.35;
+    targetGenome.edgeGlow=0.7;
+    targetGenome.stamenCount=0;
+    targetGenome.hue1=280+v*60;
+    targetGenome.hue2=300;
+    targetGenome.hue3=60;
+    targetGenome.sat=0.5;
+    targetGenome.lum=0.55;
+    
+    aiState.shapeFormula='P(θ,L) = Σ R(L)·tube(θ) · layer_offset(L)';
+  }
+  else if(typeIdx===3){
+    // Luminous Protea - like image 5
+    targetGenome.petalLayers=2;
+    targetGenome.petalsPerLayer=25+Math.round(chaos*20);
+    targetGenome.petalLength=80;
+    targetGenome.petalWidth=8;
+    targetGenome.petalCurl=-0.1;
+    targetGenome.petalTaper=0.95;
+    targetGenome.veinDensity=0.5;
+    targetGenome.veinGlow=0.4;
+    targetGenome.translucency=0.4;
+    targetGenome.edgeGlow=0.6;
+    targetGenome.stamenCount=80+Math.round(energy*50);
+    targetGenome.stamenLength=60+chaos*40;
+    targetGenome.stamenCurve=0.8;
+    targetGenome.hue1=260+chaos*30;
+    targetGenome.hue2=280;
+    targetGenome.hue3=200;
+    targetGenome.sat=0.6;
+    targetGenome.lum=0.5;
+    
+    aiState.shapeFormula='F(n) = Σᵢ curl(θᵢ + noise(i)) · fade(r)';
+  }
+  else{
+    // Void Blossom - like image 6
+    targetGenome.petalLayers=3;
+    targetGenome.petalsPerLayer=7;
+    targetGenome.petalLength=110;
+    targetGenome.petalWidth=55;
+    targetGenome.petalCurl=0.2;
+    targetGenome.petalTaper=0.4;
+    targetGenome.veinDensity=0.85;
+    targetGenome.veinGlow=0.75;
+    targetGenome.translucency=0.3;
+    targetGenome.edgeGlow=0.85;
+    targetGenome.stamenCount=12;
+    targetGenome.stamenLength=70;
+    targetGenome.stamenCurve=0.3;
+    targetGenome.hue1=300+v*60;
+    targetGenome.hue2=320;
+    targetGenome.hue3=180;
+    targetGenome.sat=0.45;
+    targetGenome.lum=0.6;
+    
+    aiState.shapeFormula='Ψ(r,θ) = ∫ glow(r)·vein(θ)·α(depth) dθ';
+  }
+  
+  // Update AI state
+  aiState.type=types[typeIdx];
+  aiState.typeConfidence=typeConfidence;
+  aiState.params={
+    'layers':targetGenome.petalLayers,
+    'petals':targetGenome.petalsPerLayer,
+    'length':Math.round(targetGenome.petalLength),
+    'curl':targetGenome.petalCurl.toFixed(2),
+    'veins':targetGenome.veinDensity.toFixed(2),
+    'glow':targetGenome.edgeGlow.toFixed(2),
+    'hue':Math.round(targetGenome.hue1)+'°',
+    'stamens':targetGenome.stamenCount,
+    'chaos':chaos.toFixed(2)
+  };
+  
+  targetGenome.glow=0.3+energy*0.5;
+}
+
+function morphGenome(){
+  var speed=0.08;
+  for(var k in genome){
+    if(typeof genome[k]==='number'){
+      genome[k]+=(targetGenome[k]-genome[k])*speed;
+    }
+  }
+}
+
+function updateAIPanel(){
+  var typeEl=document.getElementById('aiType');
+  var shapeEl=document.getElementById('aiShape');
+  var barEl=document.getElementById('shapeBar');
+  var gridEl=document.getElementById('paramGrid');
+  
+  if(typeEl){
+    typeEl.innerHTML=aiState.type+' <span class="calc">confidence: '+(aiState.typeConfidence*100).toFixed(1)+'%</span>';
+  }
+  if(shapeEl){
+    shapeEl.textContent=aiState.shapeFormula;
+  }
+  if(barEl){
+    barEl.style.width=(sliderValue*100)+'%';
+  }
+  if(gridEl){
+    var html='';
+    for(var k in aiState.params){
+      html+='<div class="param-item"><div class="param-name">'+k+'</div><div class="param-val">'+aiState.params[k]+'</div></div>';
+    }
+    gridEl.innerHTML=html;
+  }
+}
+
+// Color utilities
+function hsl2rgb(h,s,l){
+  h=((h%360)+360)%360;
+  var c=(1-Math.abs(2*l-1))*s;
+  var x=c*(1-Math.abs((h/60)%2-1));
+  var m=l-c/2;
+  var r,g,b;
+  if(h<60){r=c;g=x;b=0;}
+  else if(h<120){r=x;g=c;b=0;}
+  else if(h<180){r=0;g=c;b=x;}
+  else if(h<240){r=0;g=x;b=c;}
+  else if(h<300){r=x;g=0;b=c;}
+  else{r=c;g=0;b=x;}
+  return[Math.round((r+m)*255),Math.round((g+m)*255),Math.round((b+m)*255)];
+}
+function rgb(c){return'rgb('+c[0]+','+c[1]+','+c[2]+')';}
+function rgba(c,a){return'rgba('+c[0]+','+c[1]+','+c[2]+','+a.toFixed(3)+')';}
+
+function el(tag){return document.createElementNS('http://www.w3.org/2000/svg',tag);}
+
+function noise(x,y,s){
+  var n=Math.sin(x*127.1+y*311.7+s*758.5)*43758.5453;
+  return(n-Math.floor(n))*2-1;
+}
+
+// ========== ETHEREAL PETAL GENERATION ==========
+
+function generateEtherealPetal(length,width,curl,taper,type){
+  var pts=[];
+  var segs=60;
+  
+  for(var i=0;i<=segs;i++){
+    var t=i/segs;
+    var u,side;
+    
+    if(i<=segs/2){
+      u=i/(segs/2);
+      side=-1;
+    }else{
+      u=(segs-i)/(segs/2);
+      side=1;
+    }
+    
+    // Width profile varies by type
+    var widthProfile;
+    if(type===0){
+      // Orchid - broad, rounded
+      widthProfile=Math.sin(u*Math.PI);
+      widthProfile=Math.pow(widthProfile,0.6);
+    }else if(type===1){
+      // Lily - narrow, recurved
+      widthProfile=Math.sin(u*Math.PI)*Math.pow(1-u,0.2);
+      widthProfile*=(1-taper*u*0.5);
+    }else if(type===2){
+      // Dahlia - tubular
+      widthProfile=1-Math.pow(u*2-1,2);
+      widthProfile*=Math.pow(1-u,0.4);
+    }else if(type===3){
+      // Protea - needle
+      widthProfile=(1-u)*(1-Math.pow(1-u,2));
+    }else{
+      // Void - organic
+      widthProfile=Math.sin(u*Math.PI)*(1+0.2*Math.sin(u*Math.PI*4));
+    }
+    
+    var w=width*widthProfile;
+    var x=side*w;
+    var y=-u*length;
+    
+    // Curl effect
+    if(curl>0){
+      // Cup inward
+      y+=curl*40*(1-Math.pow(u*2-1,2));
+      x*=(1-curl*u*0.3);
+    }else{
+      // Recurve outward
+      var recurve=Math.abs(curl)*u*u*60;
+      y+=recurve;
+      x*=(1+Math.abs(curl)*u*0.4);
+    }
+    
+    pts.push({x:x,y:y,u:u});
+  }
+  
+  return pts;
+}
+
+// ========== VEIN NETWORK ==========
+
+function drawVeinNetwork(g,length,width,density,glowIntensity,color){
+  var vg=el('g');
+  vg.setAttribute('class','veins');
+  
+  // Main central vein
+  var mainVein=el('path');
+  var mvD='M 0 0';
+  for(var i=1;i<=20;i++){
+    var u=i/20;
+    var y=-u*length*0.95;
+    var x=Math.sin(u*Math.PI*3+T*0.3)*2;
+    mvD+=' L '+x.toFixed(2)+' '+y.toFixed(2);
+  }
+  mainVein.setAttribute('d',mvD);
+  mainVein.setAttribute('fill','none');
+  mainVein.setAttribute('stroke',rgba(color,0.6*glowIntensity));
+  mainVein.setAttribute('stroke-width','1.2');
+  vg.appendChild(mainVein);
+  
+  // Branching veins
+  var branchCount=Math.round(8+density*20);
+  for(var b=0;b<branchCount;b++){
+    var bt=(b+1)/(branchCount+1);
+    var by=-bt*length*0.9;
+    var side=(b%2===0)?1:-1;
+    var branchLen=(15+density*25)*(1-bt*0.3);
+    
+    var branch=el('path');
+    var bD='M 0 '+by.toFixed(2);
+    
+    // Curved branch with sub-branches
+    for(var j=1;j<=8;j++){
+      var ju=j/8;
+      var bx=side*branchLen*ju;
+      var byy=by-branchLen*0.25*ju+Math.sin(ju*Math.PI)*5;
+      bD+=' L '+bx.toFixed(2)+' '+byy.toFixed(2);
+    }
+    
+    branch.setAttribute('d',bD);
+    branch.setAttribute('fill','none');
+    branch.setAttribute('stroke',rgba(color,0.3*glowIntensity*(1-bt*0.5)));
+    branch.setAttribute('stroke-width',(0.8-bt*0.3).toFixed(2));
+    vg.appendChild(branch);
+    
+    // Sub-branches
+    if(density>0.6&&b%2===0){
+      for(var sb=0;sb<3;sb++){
+        var sbt=(sb+1)/4;
+        var sbx=side*branchLen*sbt;
+        var sby=by-branchLen*0.25*sbt;
+        var subLen=branchLen*0.4;
+        
+        var sub=el('path');
+        var sD='M '+sbx.toFixed(2)+' '+sby.toFixed(2);
+        sD+=' Q '+(sbx+side*subLen*0.5).toFixed(2)+' '+(sby-subLen*0.3).toFixed(2)+' '+(sbx+side*subLen).toFixed(2)+' '+(sby-subLen*0.5).toFixed(2);
+        sub.setAttribute('d',sD);
+        sub.setAttribute('fill','none');
+        sub.setAttribute('stroke',rgba(color,0.15*glowIntensity));
+        sub.setAttribute('stroke-width','0.3');
+        vg.appendChild(sub);
+      }
+    }
+  }
+  
+  // Fine texture lines
+  if(density>0.7){
+    for(var f=0;f<40;f++){
+      var fu=Math.random();
+      var fy=-fu*length*0.85;
+      var fside=(Math.random()>0.5)?1:-1;
+      var fw=width*Math.sin(fu*Math.PI)*0.8;
+      
+      var fine=el('line');
+      fine.setAttribute('x1','0');
+      fine.setAttribute('y1',fy.toFixed(2));
+      fine.setAttribute('x2',(fside*fw*Math.random()).toFixed(2));
+      fine.setAttribute('y2',(fy-5-Math.random()*10).toFixed(2));
+      fine.setAttribute('stroke',rgba(color,0.08*glowIntensity));
+      fine.setAttribute('stroke-width','0.2');
+      vg.appendChild(fine);
+    }
+  }
+  
+  vg.setAttribute('filter','url(#veinGlow)');
+  g.appendChild(vg);
+}
+
+// ========== STAMEN DRAWING ==========
+
+function drawStamens(g,count,length,curve,colors){
+  var sg=el('g');
+  
+  for(var i=0;i<count;i++){
+    var angle=(i/count)*Math.PI*2;
+    var sway=Math.sin(T*1.2+i*0.7)*0.1;
+    angle+=sway;
+    
+    // Curved filament path
+    var filament=el('path');
+    var fD='M 0 0';
+    var segments=15;
+    
+    for(var s=1;s<=segments;s++){
+      var st=s/segments;
+      var baseAngle=angle-Math.PI/2;
+      
+      // Apply curve
+      var curveAngle=baseAngle+curve*st*st*Math.PI*0.5;
+      var dist=length*st;
+      
+      // Add organic waviness
+      var waveX=Math.sin(st*Math.PI*3+T+i)*3*st;
+      var waveY=Math.cos(st*Math.PI*2+T*0.7+i)*2*st;
+      
+      var fx=Math.cos(curveAngle)*dist+waveX;
+      var fy=Math.sin(curveAngle)*dist+waveY;
+      
+      fD+=' L '+fx.toFixed(2)+' '+fy.toFixed(2);
+    }
+    
+    filament.setAttribute('d',fD);
+    filament.setAttribute('fill','none');
+    filament.setAttribute('stroke',rgba(colors.filament,0.7));
+    filament.setAttribute('stroke-width','1.5');
+    filament.setAttribute('stroke-linecap','round');
+    sg.appendChild(filament);
+    
+    // Glowing anther at tip
+    var tipAngle=angle-Math.PI/2+curve*Math.PI*0.5;
+    var tipX=Math.cos(tipAngle)*length+Math.sin(T+i)*3;
+    var tipY=Math.sin(tipAngle)*length+Math.cos(T*0.7+i)*2;
+    
+    // Anther glow
+    var glow=el('ellipse');
+    glow.setAttribute('cx',tipX.toFixed(2));
+    glow.setAttribute('cy',tipY.toFixed(2));
+    glow.setAttribute('rx','6');
+    glow.setAttribute('ry','4');
+    glow.setAttribute('fill',rgba(colors.anther,0.4));
+    glow.setAttribute('filter','url(#stamenGlow)');
+    sg.appendChild(glow);
+    
+    // Anther body
+    var anther=el('ellipse');
+    anther.setAttribute('cx',tipX.toFixed(2));
+    anther.setAttribute('cy',tipY.toFixed(2));
+    anther.setAttribute('rx','4');
+    anther.setAttribute('ry','2.5');
+    anther.setAttribute('fill',rgba(colors.anther,0.8));
+    anther.setAttribute('transform','rotate('+(tipAngle*180/Math.PI+90)+' '+tipX.toFixed(2)+' '+tipY.toFixed(2)+')');
+    sg.appendChild(anther);
+  }
+  
+  g.appendChild(sg);
+}
+
+// ========== LABELLUM (ORCHID LIP) ==========
+
+function drawLabellum(g,size,colors){
+  var lg=el('g');
+  lg.setAttribute('transform','translate(0,20)');
+  
+  // Complex ruffled shape
+  var pts=[];
+  var segs=80;
+  
+  for(var i=0;i<=segs;i++){
+    var t=i/segs;
+    var angle=(t-0.5)*Math.PI*1.6;
+    
+    // Tri-lobed shape with ruffles
+    var lobeProfile=1+0.35*Math.cos(angle*3);
+    var ruffle=Math.sin(t*Math.PI*20+T)*0.15*Math.sin(t*Math.PI);
+    var widthProfile=(Math.sin(t*Math.PI)+ruffle)*lobeProfile;
+    
+    var w=size*1.5*widthProfile;
+    var x=Math.sin(angle)*w;
+    var y=t*size*0.8;
+    
+    // Throat curve
+    if(t<0.25){
+      y-=(0.25-t)*size*0.5;
+      x*=0.5+t*2;
+    }
+    
+    pts.push({x:x,y:y});
+  }
+  
+  // Create path
+  var d='M '+pts[0].x.toFixed(2)+' '+pts[0].y.toFixed(2);
+  for(var j=1;j<pts.length;j++){
+    var p=pts[j-1],c=pts[j];
+    d+=' Q '+p.x.toFixed(2)+' '+p.y.toFixed(2)+' '+((p.x+c.x)/2).toFixed(2)+' '+((p.y+c.y)/2).toFixed(2);
+  }
+  d+=' Z';
+  
+  // Lip body
+  var lip=el('path');
+  lip.setAttribute('d',d);
+  lip.setAttribute('fill','url(#lipGrad)');
+  lip.setAttribute('stroke',rgba(colors.edge,0.5));
+  lip.setAttribute('stroke-width','0.5');
+  lg.appendChild(lip);
+  
+  // Inner markings
+  var marking=el('ellipse');
+  marking.setAttribute('cx','0');
+  marking.setAttribute('cy',(size*0.4).toFixed(2));
+  marking.setAttribute('rx',(size*0.5).toFixed(2));
+  marking.setAttribute('ry',(size*0.25).toFixed(2));
+  marking.setAttribute('fill','url(#throatGrad)');
+  lg.appendChild(marking);
+  
+  // Veins on lip
+  drawVeinNetwork(lg,size*0.7,size*0.8,0.6,0.5,colors.vein);
+  
+  lg.setAttribute('filter','url(#petalGlow)');
+  g.appendChild(lg);
+}
+
+// ========== FILAMENT BURST (for Protea) ==========
+
+function drawFilamentBurst(g,count,length,colors){
+  var fg=el('g');
+  
+  for(var i=0;i<count;i++){
+    var angle=Math.random()*Math.PI*2;
+    var len=length*(0.3+Math.random()*0.7);
+    var curveAmt=0.5+Math.random()*1;
+    var curveDir=(Math.random()>0.5)?1:-1;
+    
+    var fil=el('path');
+    var fD='M 0 0';
+    var segs=12;
+    
+    for(var s=1;s<=segs;s++){
+      var st=s/segs;
+      var baseAngle=angle-Math.PI/2;
+      var curl=curveDir*curveAmt*st*st*Math.PI*0.4;
+      var wave=Math.sin(st*Math.PI*4+T*2+i)*5*st;
+      
+      var fx=Math.cos(baseAngle+curl)*len*st+wave*Math.cos(baseAngle+Math.PI/2);
+      var fy=Math.sin(baseAngle+curl)*len*st+wave*Math.sin(baseAngle+Math.PI/2);
+      
+      fD+=' L '+fx.toFixed(2)+' '+fy.toFixed(2);
+    }
+    
+    fil.setAttribute('d',fD);
+    fil.setAttribute('fill','none');
+    var hueShift=(i/count)*60;
+    var filColor=hsl2rgb(genome.hue1+hueShift,genome.sat*0.8,genome.lum*0.9);
+    fil.setAttribute('stroke',rgba(filColor,0.4+Math.random()*0.3));
+    fil.setAttribute('stroke-width',(0.3+Math.random()*0.5).toFixed(2));
+    fil.setAttribute('stroke-linecap','round');
+    fg.appendChild(fil);
+  }
+  
+  fg.setAttribute('filter','url(#filamentGlow)');
+  g.appendChild(fg);
+}
+
+// ========== CENTER ==========
+
+function drawCenter(g,type,colors){
+  var cg=el('g');
+  
+  if(type===0){
+    // Orchid column
+    var column=el('ellipse');
+    column.setAttribute('cx','0');
+    column.setAttribute('cy','-10');
+    column.setAttribute('rx','12');
+    column.setAttribute('ry','25');
+    column.setAttribute('fill','url(#centerGrad)');
+    cg.appendChild(column);
+    
+    // Pollinia
+    var poll=el('circle');
+    poll.setAttribute('cx','0');
+    poll.setAttribute('cy','-30');
+    poll.setAttribute('r','5');
+    poll.setAttribute('fill',rgba(colors.accent,0.9));
+    poll.setAttribute('filter','url(#stamenGlow)');
+    cg.appendChild(poll);
+  }
+  else if(type===1||type===4){
+    // Ovary/pistil structure
+    var ovary=el('ellipse');
+    ovary.setAttribute('cx','0');
+    ovary.setAttribute('cy','10');
+    ovary.setAttribute('rx','15');
+    ovary.setAttribute('ry','25');
+    ovary.setAttribute('fill','url(#centerGrad)');
+    cg.appendChild(ovary);
+    
+    // Pistil
+    var pistil=el('path');
+    pistil.setAttribute('d','M 0 -5 Q 0 -30 0 -50');
+    pistil.setAttribute('fill','none');
+    pistil.setAttribute('stroke',rgba(colors.filament,0.8));
+    pistil.setAttribute('stroke-width','3');
+    pistil.setAttribute('stroke-linecap','round');
+    cg.appendChild(pistil);
+    
+    // Stigma
+    var stigma=el('circle');
+    stigma.setAttribute('cx','0');
+    stigma.setAttribute('cy','-50');
+    stigma.setAttribute('r','6');
+    stigma.setAttribute('fill',rgba(colors.accent,0.9));
+    stigma.setAttribute('filter','url(#stamenGlow)');
+    cg.appendChild(stigma);
+  }
+  else{
+    // Simple glowing center
+    for(var r=3;r>0;r--){
+      var ring=el('circle');
+      ring.setAttribute('cx','0');
+      ring.setAttribute('cy','0');
+      ring.setAttribute('r',(10*r).toFixed(1));
+      ring.setAttribute('fill','url(#centerGrad)');
+      ring.setAttribute('opacity',(0.3+r*0.2).toFixed(2));
+      cg.appendChild(ring);
+    }
+  }
+  
+  cg.setAttribute('filter','url(#centerGlow)');
+  g.appendChild(cg);
+}
+
+// ========== MAIN RENDER ==========
+
+function renderFlower(){
+  svg=document.getElementById('flowerSVG');
+  if(!svg)return;
+  
+  T+=0.016;
+  morphGenome();
+  updateAIPanel();
+  
+  // Finale breathing effect
+  if(finaleMode){
+    finaleBreath+=0.02;
+    finaleScale=1+Math.sin(finaleBreath)*0.03;
+  }
+  
+  svg.innerHTML='';
+  
+  // Colors
+  var c1=hsl2rgb(genome.hue1,genome.sat,genome.lum);
+  var c2=hsl2rgb(genome.hue2,genome.sat*0.9,genome.lum*1.1);
+  var c3=hsl2rgb(genome.hue3,genome.sat*0.8,genome.lum);
+  var cEdge=hsl2rgb(genome.hue1,genome.sat*0.3,genome.lum*1.4);
+  var cVein=hsl2rgb(genome.hue1,genome.sat*0.4,genome.lum*1.3);
+  var cGlow=hsl2rgb(genome.hue1,genome.sat*0.5,genome.lum*1.5);
+  
+  var colors={
+    main:c1,
+    secondary:c2,
+    accent:c3,
+    edge:cEdge,
+    vein:cVein,
+    glow:cGlow,
+    filament:hsl2rgb(genome.hue2,genome.sat*0.4,genome.lum*1.2),
+    anther:hsl2rgb(genome.hue3,genome.sat*0.9,genome.lum*0.8)
+  };
+  
+  defs=el('defs');
+  
+  // Petal gradient - translucent X-ray effect
+  var layers=Math.round(genome.petalLayers);
+  for(var L=0;L<layers;L++){
+    var pg=el('linearGradient');
+    pg.id='pGrad'+L;
+    pg.setAttribute('x1','50%');
+    pg.setAttribute('y1','100%');
+    pg.setAttribute('x2','50%');
+    pg.setAttribute('y2','0%');
+    
+    var lt=L/(layers-1||1);
+    var layerHue=(genome.hue1+lt*30)%360;
+    var layerC=hsl2rgb(layerHue,genome.sat*0.5,genome.lum*0.9);
+    var layerEdge=hsl2rgb(layerHue,genome.sat*0.3,genome.lum*1.3);
+    
+    var s1=el('stop');s1.setAttribute('offset','0%');
+    s1.setAttribute('stop-color',rgb(layerC));
+    s1.setAttribute('stop-opacity',(genome.translucency*0.3).toFixed(2));
+    pg.appendChild(s1);
+    
+    var s2=el('stop');s2.setAttribute('offset','50%');
+    s2.setAttribute('stop-color',rgb(layerC));
+    s2.setAttribute('stop-opacity',(genome.translucency*0.15).toFixed(2));
+    pg.appendChild(s2);
+    
+    var s3=el('stop');s3.setAttribute('offset','100%');
+    s3.setAttribute('stop-color',rgb(layerEdge));
+    s3.setAttribute('stop-opacity',(genome.translucency*0.5).toFixed(2));
+    pg.appendChild(s3);
+    
+    defs.appendChild(pg);
+  }
+  
+  // Lip gradient
+  var lipG=el('radialGradient');
+  lipG.id='lipGrad';
+  var ls1=el('stop');ls1.setAttribute('offset','0%');
+  ls1.setAttribute('stop-color',rgb(hsl2rgb(genome.hue3,genome.sat*0.9,genome.lum*0.6)));
+  ls1.setAttribute('stop-opacity','0.7');lipG.appendChild(ls1);
+  var ls2=el('stop');ls2.setAttribute('offset','70%');
+  ls2.setAttribute('stop-color',rgb(hsl2rgb(genome.hue3,genome.sat*0.7,genome.lum*0.8)));
+  ls2.setAttribute('stop-opacity','0.5');lipG.appendChild(ls2);
+  var ls3=el('stop');ls3.setAttribute('offset','100%');
+  ls3.setAttribute('stop-color',rgb(hsl2rgb(genome.hue3,genome.sat*0.5,genome.lum*1.1)));
+  ls3.setAttribute('stop-opacity','0.3');lipG.appendChild(ls3);
+  defs.appendChild(lipG);
+  
+  // Throat gradient
+  var throatG=el('radialGradient');
+  throatG.id='throatGrad';
+  var tg1=el('stop');tg1.setAttribute('offset','0%');
+  tg1.setAttribute('stop-color',rgb(hsl2rgb(genome.hue3+30,genome.sat,genome.lum*0.4)));
+  tg1.setAttribute('stop-opacity','0.8');throatG.appendChild(tg1);
+  var tg2=el('stop');tg2.setAttribute('offset','100%');
+  tg2.setAttribute('stop-color',rgb(hsl2rgb(genome.hue3,genome.sat*0.5,genome.lum*0.6)));
+  tg2.setAttribute('stop-opacity','0.3');throatG.appendChild(tg2);
+  defs.appendChild(throatG);
+  
+  // Center gradient
+  var cGr=el('radialGradient');
+  cGr.id='centerGrad';
+  var cs1=el('stop');cs1.setAttribute('offset','0%');
+  cs1.setAttribute('stop-color',rgb(cGlow));cs1.setAttribute('stop-opacity','0.9');
+  cGr.appendChild(cs1);
+  var cs2=el('stop');cs2.setAttribute('offset','60%');
+  cs2.setAttribute('stop-color',rgb(c2));cs2.setAttribute('stop-opacity','0.5');
+  cGr.appendChild(cs2);
+  var cs3=el('stop');cs3.setAttribute('offset','100%');
+  cs3.setAttribute('stop-color',rgb(c1));cs3.setAttribute('stop-opacity','0.2');
+  cGr.appendChild(cs3);
+  defs.appendChild(cGr);
+  
+  // Glow filters
+  var petalGlow=el('filter');petalGlow.id='petalGlow';
+  petalGlow.setAttribute('x','-50%');petalGlow.setAttribute('y','-50%');
+  petalGlow.setAttribute('width','200%');petalGlow.setAttribute('height','200%');
+  var pgb=el('feGaussianBlur');pgb.setAttribute('stdDeviation',(3+genome.edgeGlow*5).toFixed(1));pgb.setAttribute('result','blur');
+  petalGlow.appendChild(pgb);
+  var pgm=el('feMerge');
+  var pgn1=el('feMergeNode');pgn1.setAttribute('in','blur');pgm.appendChild(pgn1);
+  var pgn2=el('feMergeNode');pgn2.setAttribute('in','SourceGraphic');pgm.appendChild(pgn2);
+  petalGlow.appendChild(pgm);
+  defs.appendChild(petalGlow);
+  
+  var veinGlow=el('filter');veinGlow.id='veinGlow';
+  veinGlow.setAttribute('x','-50%');veinGlow.setAttribute('y','-50%');
+  veinGlow.setAttribute('width','200%');veinGlow.setAttribute('height','200%');
+  var vgb=el('feGaussianBlur');vgb.setAttribute('stdDeviation',(1+genome.veinGlow*2).toFixed(1));vgb.setAttribute('result','blur');
+  veinGlow.appendChild(vgb);
+  var vgm=el('feMerge');
+  var vgn1=el('feMergeNode');vgn1.setAttribute('in','blur');vgm.appendChild(vgn1);
+  var vgn2=el('feMergeNode');vgn2.setAttribute('in','SourceGraphic');vgm.appendChild(vgn2);
+  veinGlow.appendChild(vgm);
+  defs.appendChild(veinGlow);
+  
+  var stamenGlow=el('filter');stamenGlow.id='stamenGlow';
+  stamenGlow.setAttribute('x','-100%');stamenGlow.setAttribute('y','-100%');
+  stamenGlow.setAttribute('width','300%');stamenGlow.setAttribute('height','300%');
+  var sgb=el('feGaussianBlur');sgb.setAttribute('stdDeviation','4');sgb.setAttribute('result','blur');
+  stamenGlow.appendChild(sgb);
+  var sgm=el('feMerge');
+  var sgn1=el('feMergeNode');sgn1.setAttribute('in','blur');sgm.appendChild(sgn1);
+  var sgn2=el('feMergeNode');sgn2.setAttribute('in','SourceGraphic');sgm.appendChild(sgn2);
+  stamenGlow.appendChild(sgm);
+  defs.appendChild(stamenGlow);
+  
+  var centerGlow=el('filter');centerGlow.id='centerGlow';
+  centerGlow.setAttribute('x','-100%');centerGlow.setAttribute('y','-100%');
+  centerGlow.setAttribute('width','300%');centerGlow.setAttribute('height','300%');
+  var cgb=el('feGaussianBlur');cgb.setAttribute('stdDeviation','6');cgb.setAttribute('result','blur');
+  centerGlow.appendChild(cgb);
+  var cgm=el('feMerge');
+  var cgn1=el('feMergeNode');cgn1.setAttribute('in','blur');cgm.appendChild(cgn1);
+  var cgn2=el('feMergeNode');cgn2.setAttribute('in','SourceGraphic');cgm.appendChild(cgn2);
+  centerGlow.appendChild(cgm);
+  defs.appendChild(centerGlow);
+  
+  var filamentGlow=el('filter');filamentGlow.id='filamentGlow';
+  filamentGlow.setAttribute('x','-50%');filamentGlow.setAttribute('y','-50%');
+  filamentGlow.setAttribute('width','200%');filamentGlow.setAttribute('height','200%');
+  var fgb=el('feGaussianBlur');fgb.setAttribute('stdDeviation','2');fgb.setAttribute('result','blur');
+  filamentGlow.appendChild(fgb);
+  var fgm=el('feMerge');
+  var fgn1=el('feMergeNode');fgn1.setAttribute('in','blur');fgm.appendChild(fgn1);
+  var fgn2=el('feMergeNode');fgn2.setAttribute('in','SourceGraphic');fgm.appendChild(fgn2);
+  filamentGlow.appendChild(fgm);
+  defs.appendChild(filamentGlow);
+  
+  svg.appendChild(defs);
+  
+  // Flower group
+  var flower=el('g');
+  var rot=Math.sin(T*0.2)*3;
+  var scale=finaleMode?finaleScale:1;
+  flower.setAttribute('transform','translate('+CX+','+CY+') rotate('+rot.toFixed(1)+') scale('+scale.toFixed(3)+')');
+  
+  var type=Math.round(genome.flowerType);
+  var bloom=0.7+sliderValue*0.3;
+  
+  // Draw labellum first for orchid
+  if(type===0){
+    drawLabellum(flower,genome.petalLength*0.5,colors);
+  }
+  
+  // Draw petals
+  for(var layer=0;layer<layers;layer++){
+    var layerT=layer/(layers-1||1);
+    var petalCount=Math.round(genome.petalsPerLayer);
+    if(type===2)petalCount+=layer*4;
+    petalCount=Math.min(30,Math.max(3,petalCount));
+    
+    var layerScale=1-layerT*0.3;
+    var len=genome.petalLength*layerScale*bloom;
+    var wid=genome.petalWidth*layerScale;
+    
+    var layerG=el('g');
+    layerG.setAttribute('opacity',(0.7+layerT*0.3).toFixed(2));
+    
+    for(var p=0;p<petalCount;p++){
+      var angle=(p/petalCount)*Math.PI*2;
+      angle+=layer*genome.petalCurl*0.3;
+      angle+=noise(p,layer,p*100)*0.08;
+      
+      var breathe=Math.sin(T*1.1+layer*0.6+p*0.4)*0.03;
+      var sway=Math.sin(T*0.5+p*0.4)*0.02;
+      angle+=sway;
+      var animLen=len*(1+breathe);
+      
+      var pg=el('g');
+      pg.setAttribute('transform','rotate('+(angle*180/Math.PI)+')');
+      
+      // Generate petal shape
+      var pts=generateEtherealPetal(animLen,wid,genome.petalCurl,genome.petalTaper,type);
+      
+      // Create smooth path
+      var d='M 0 0';
+      for(var j=0;j<pts.length;j++){
+        if(j===0){
+          d+=' L '+pts[j].x.toFixed(2)+' '+pts[j].y.toFixed(2);
+        }else{
+          var pp=pts[j-1],pc=pts[j];
+          d+=' Q '+pp.x.toFixed(2)+' '+pp.y.toFixed(2)+' '+((pp.x+pc.x)/2).toFixed(2)+' '+((pp.y+pc.y)/2).toFixed(2);
+        }
+      }
+      d+=' Z';
+      
+      // Petal fill
+      var petal=el('path');
+      petal.setAttribute('d',d);
+      petal.setAttribute('fill','url(#pGrad'+layer+')');
+      pg.appendChild(petal);
+      
+      // Edge glow
+      var edge=el('path');
+      edge.setAttribute('d',d);
+      edge.setAttribute('fill','none');
+      edge.setAttribute('stroke',rgba(cEdge,genome.edgeGlow*0.6));
+      edge.setAttribute('stroke-width','1');
+      pg.appendChild(edge);
+      
+      // Veins
+      if(genome.veinDensity>0.3&&layer>=layers-2){
+        drawVeinNetwork(pg,animLen,wid,genome.veinDensity,genome.veinGlow,cVein);
+      }
+      
+      pg.setAttribute('filter','url(#petalGlow)');
+      layerG.appendChild(pg);
+    }
+    
+    flower.appendChild(layerG);
+  }
+  
+  // Draw stamens
+  if(genome.stamenCount>0&&type!==2){
+    if(type===3){
+      drawFilamentBurst(flower,genome.stamenCount,genome.stamenLength,colors);
+    }else{
+      drawStamens(flower,genome.stamenCount,genome.stamenLength,genome.stamenCurve,colors);
+    }
+  }
+  
+  // Draw center
+  drawCenter(flower,type,colors);
+  
+  svg.appendChild(flower);
+  
+  // Ambient particles
+  var pc=Math.round(15+genome.veinGlow*20);
+  for(var i=0;i<pc;i++){
+    var pa=(i/pc)*Math.PI*2+T*0.1;
+    var pd=100+Math.sin(T*0.6+i*1.2)*40;
+    var ps=0.5+Math.sin(T*1.2+i)*0.3;
+    var po=0.1+Math.sin(T*1.5+i*0.8)*0.06;
+    
+    var part=el('circle');
+    part.setAttribute('cx',(CX+Math.cos(pa)*pd).toFixed(1));
+    part.setAttribute('cy',(CY+Math.sin(pa)*pd).toFixed(1));
+    part.setAttribute('r',ps.toFixed(1));
+    part.setAttribute('fill',rgba(cGlow,po));
+    svg.appendChild(part);
+  }
+}
+
+function animate(){
+  renderFlower();
+  requestAnimationFrame(animate);
+}
+
+// Finale trigger
+function triggerFinale(){
+  if(finaleMode)return;
+  finaleMode=true;
+  document.body.classList.add('finale');
+}
+
+// Public API
+window.flowerEngine={
+  update:function(v){recordSlider(v,true);},
+  finale:triggerFinale
+};
+
+// Auto-trigger finale after 60 seconds or on double-click
+setTimeout(triggerFinale,60000);
+document.getElementById('flowerPanel').addEventListener('dblclick',triggerFinale);
+
+requestAnimationFrame(animate);
+recordSlider(50);
+
+})();
+
+render(0);
+</script>
+</body>
+</html>
